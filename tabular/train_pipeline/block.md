@@ -21,6 +21,14 @@ params:
 card:
   usage:
     - workflow
+  intended_use:
+    - Reads a CSV of milling-machine sensor readings, one row per job, and trains a gradient-boosted classifier that predicts which jobs end in a failure. The sample is the AI4I 2020 dataset, 10,000 jobs, bound by `presets/dev.yaml`; bind your own CSV with the same columns there.
+    - "Before the first run, set `MLFLOW_TRACKING_URI` and `MLFLOW_TRACKING_TOKEN`: `evaluate` logs to an experiment tracker, and a local folder (`file://$PWD/mlruns`) and any token will do."
+    - You get the model, its scores on the rows it never saw, and an HTML page of the scores.
+  limitations:
+    - Nothing leaves your machine on a local run unless `MLFLOW_TRACKING_URI` names a remote tracker; a hosted run would upload the files under the workflow folder.
+    - "`ingest` expects the AI4I 2020 columns. Failures are rare, so read the failures caught rather than accuracy."
+    - "Hardware: runs on the CPU and needs no GPU. Disk: about 300 MB of Python environments once built. Memory: the samples peaked at 0.9 GB with 18 workers, the default on an 18-core machine. On an Apple M5 Max (18 cores, 64 GB) at load 44 to 56, the first run took 22 s, including building the environments (2026-12-02)."
   field: Machine learning / Tabular / Classification
 ---
 
