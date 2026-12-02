@@ -1,0 +1,9 @@
+{"type":"default","kind":"node","color":"#1f2937","shape":"box"}
+{"type":"default","kind":"edge","color":"#6b7280"}
+{"type":"node","id":"train","icon":"icons/train.svg","iconDark":"icons/train-dark.svg"}
+{"type":"edge","id":"evaluate.metrics->report.metrics","color":"#f59e0b"}
+{"type":"edge","id":"featurize.features->evaluate.features","color":"#3b82f6","style":"dashed"}
+{"type":"edge","id":"ingest.data->featurize.raw","color":"#3b82f6"}
+{"type":"edge","id":"train.model->evaluate.model","color":"#f97316"}
+{"type":"card","ref":"architecture","x":0,"y":1262,"width":335,"height":205}
+{"type":"card","ref":"overview","x":0,"y":1066,"width":340,"height":156}

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Failure model — held-out results</title>
+  <link rel="stylesheet" href="mdb.css" />
+  <script src="mdb.js"></script>
+  <style>
+    /* Layout only, and every colour a `--mdb-*` token from `mdb.css`
+       (`plan/design/sites.md`). The SDK renders values; a page's own
+       arrangement is code, not a widget library (decision 293). */
+    /* A grid, not a wrapping flex row: a flex item alone on the last row
+       stretches to the whole width, and a lone stretched card reads as a
+       different kind of thing than the five beside it. */
+    .kpis {
+      display: grid; gap: 10px; margin: 0 0 4px;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+    .kpi {
+      padding: 10px 12px;
+      background: var(--mdb-surface); border: 1px solid var(--mdb-border);
+      border-radius: 12px;
+    }
+    .kpi .name {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--mdb-text-muted);
+    }
+    .kpi .value {
+      font-size: 22px; font-variant-numeric: tabular-nums; margin-top: 2px;
+    }
+    .kpi .note { font-size: 12px; color: var(--mdb-text-muted); }
+    .series { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; }
+    .series li { list-style: none; font-variant-numeric: tabular-nums; }
+    .series b { font-size: 16px; }
+  </style>
+</head>
+<body>
+<main class="mdb-site">
+  <h1>Failure model — held-out results</h1>
+  <p class="mdb-prov" id="page"></p>
+
+  <h2>Did it find the failures?</h2>
+  <p class="mdb-prov" id="metrics-prov"></p>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Ingested sensor readings</h2>
+  <p class="mdb-prov" id="data-prov"></p>
+  <div id="rows"></div>
+
+  <h2>The report block's dashboard</h2>
+  <p class="mdb-prov" id="report-prov"></p>
+  <div id="report"></div>
+
+  <h2>Failures in the training split, across runs</h2>
+  <div id="series"></div>
+</main>
+<script type="module">
+  /// <reference path="mdb.d.ts" />
+  const at = (id) => document.getElementById(id);
+
+  /* An absence is a typed error, never a blank (`specs/site.md` §4.2): each
+     section states which of `export.md` §6's four causes it met, with the run
+     and the size the entry kept. One helper, because every section needs it. */
+  const stateAbsence = (el, endpoint, error) => {
+    const entry = mdb.entry(endpoint);
+    const size = entry.bytes === undefined ? "" : `, ${mdb.fmtBytes(entry.bytes)}`;
+    const why = entry.reason ? ` — ${entry.reason}` : "";
+    const run = mdb.resolved(endpoint).run;
+    const from = run ? `, in run ${run}` : "";
+    el.className = "mdb-absent";
+    el.textContent = error.absent
+      ? `${endpoint}: no value — ${error.absent}${why}${size}${from}`
+      : `${endpoint}: ${error.message}`;
+  };
+
+  /* One run answers the page (decision `lifecycle-1`); what differs per
+     endpoint is how its value was produced. */
+  const stateProvenance = (el, endpoint, extra) => {
+    const entry = mdb.entry(endpoint);
+    const answered = mdb.resolved(endpoint);
+    if (entry.absent) {
+      el.textContent = `${endpoint} — not carried (${entry.absent})`;
+      return;
+    }
+    el.textContent = [
+      endpoint,
+      `run ${answered.run}`,
+      answered.recordedAt,
+      entry.how === "result entry" ? "from the cached result" : null,
+      mdb.fmtBytes(entry.bytes),
+      extra,
+    ].filter(Boolean).join(" · ");
+  };
+
+  const kpi = (name, value, note) => {
+    const el = document.createElement("div");
+    el.className = "kpi";
+    el.append(
+      Object.assign(document.createElement("div"), { className: "name", textContent: name }),
+      Object.assign(document.createElement("div"), { className: "value", textContent: value }),
+    );
+    if (note) {
+      el.append(Object.assign(document.createElement("div"), { className: "note", textContent: note }));
+    }
+    return el;
+  };
+
+  /* The few values that answer the question, first and largest: recall and
+     precision on the positive class, then the summary and the split's size. */
+  async function drawMetrics() {
+    const endpoint = "evaluate.metrics";
+    stateProvenance(at("metrics-prov"), endpoint);
+    try {
+      const m = await mdb.value(endpoint);
+      const rate = (key) => (typeof m[key] === "number" ? m[key].toFixed(3) : "—");
+      at("kpis").replaceChildren(
+        kpi("recall", rate("recall"), "of the failures, found"),
+        kpi("precision", rate("precision"), "of the alarms, real"),
+        kpi("f1", rate("f1")),
+        kpi("auc", rate("auc"), "threshold-free"),
+        kpi("accuracy", rate("accuracy"), "≈0.97 for predicting nothing"),
+        kpi(
+          "holdout",
+          (m.holdout_rows ?? 0).toLocaleString(),
+          `${m.holdout_failures ?? 0} failures`,
+        ),
+      );
+    } catch (err) {
+      stateAbsence(at("kpis"), endpoint, err);
+    }
+  }
+
+  /* The ingested table, drawn by the shared renderer: `display` is the
+     opening view — the heaviest cuts first, eight of them — and the reader
+     sorts and filters from there (decision 292). `Tool wear [min]` is the
+     CSV's original header, which ingest normalized: the renderer names the
+     column it could not find and draws the rest (decision 288). */
+  async function drawRows() {
+    const endpoint = "ingest.data";
+    try {
+      const table = await mdb.table(endpoint);
+      stateProvenance(
+        at("data-prov"),
+        endpoint,
+        `${table.rows.length.toLocaleString()} × ${table.columns.length}`,
+      );
+      mdb.render(at("rows"), table, {
+        renderer: "table",
+        display: {
+          columns: [
+            "type", "air_temperature_k", "rotational_speed_rpm",
+            "torque_nm", "tool_wear_min", "machine_failure", "Tool wear [min]",
+          ],
+          sort: "-torque_nm",
+          limit: 8,
+        },
+      });
+    } catch (err) {
+      stateProvenance(at("data-prov"), endpoint);
+      stateAbsence(at("rows"), endpoint, err);
+    }
+  }
+
+  /* A `Bytes` holding HTML: a document of its own, drawn in a sandboxed frame
+     and never `innerHTML` (`specs/site.md` §4.2). */
+  async function drawReport() {
+    const endpoint = "report.dashboard";
+    stateProvenance(at("report-prov"), endpoint);
+    try {
+      mdb.render(at("report"), await mdb.bytes(endpoint), { renderer: "html" });
+    } catch (err) {
+      stateAbsence(at("report"), endpoint, err);
+    }
+  }
+
+  /* One metric across the run set, from the index's summaries — one file, not
+     one per run. `at` is each run's `started` (§4.2). */
+  async function drawSeries() {
+    const points = await mdb.metrics("train", "train_failures");
+    if (points.length === 0) {
+      at("series").className = "mdb-absent";
+      at("series").textContent =
+        "train.train_failures: no retained run recorded this metric";
+      return;
+    }
+    const list = document.createElement("ul");
+    list.className = "series";
+    for (const point of points) {
+      const item = document.createElement("li");
+      item.append(
+        Object.assign(document.createElement("b"), { textContent: point.value }),
+        Object.assign(document.createElement("span"), {
+          className: "mdb-muted",
+          textContent: ` run ${point.run}${point.at ? ` · ${point.at}` : ""}`,
+        }),
+      );
+      list.append(item);
+    }
+    at("series").replaceChildren(list);
+  }
+
+  async function draw() {
+    const { manifest } = await mdb.ready();
+    at("page").textContent = [
+      `workflow ${manifest.workflow}`,
+      `${manifest.runs.length} run${manifest.runs.length === 1 ? "" : "s"}`,
+      manifest.asOf ? `as of ${manifest.asOf}` : "never run",
+      manifest.live ? "live" : "a static export; nothing here refreshes on its own",
+    ].join(" · ");
+    await Promise.all([drawMetrics(), drawRows(), drawReport(), drawSeries()]);
+  }
+
+  await draw();
+  mdb.on("change", draw);   // live under `mdb ui`; never fires on a static host
+</script>
+</body>
+</html>

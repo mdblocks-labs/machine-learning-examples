@@ -1,0 +1,26 @@
+# prod preset — the same graph, deployed (decision 44: "deployment is a
+# preset diff"). Diff it against dev.yaml: what changes is the *binding*
+# and three *params*. No block.md, no wire, no code.
+#
+#   in.raw          a fuller extract instead of the committed sample
+#   params          scheme ordinal — one column instead of three, which the
+#                   production feature store expects; a bigger batch (the
+#                   box has the memory); a 10% holdout instead of 20% (more
+#                   rows to fit on)
+#   jobs            the deployment box, not a laptop
+#
+# `secrets` is identical, because what a run *demands* is a property of the
+# workflow, not of where it runs — and it is still names only (decision 12).
+#
+# The bound path is deliberately outside the repo: a production extract is
+# not committed source. `mdb run --preset presets/prod.yaml` fails with
+# `L800` here until that file exists, which is the correct failure.
+in:
+  raw: /var/lib/mdblocks/extracts/machines-latest.csv
+params:
+  scheme: ordinal
+  chunk_rows: 200000
+  holdout_every: 10
+secrets: [MLFLOW_TRACKING_TOKEN]
+runner: local
+jobs: 8
