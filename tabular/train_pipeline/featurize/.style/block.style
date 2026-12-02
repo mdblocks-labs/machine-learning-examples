@@ -1,0 +1,5 @@
+{"type":"default","kind":"node","color":"#1e3a5f","shape":"box"}
+{"type":"default","kind":"edge","color":"#3b82f6"}
+{"type":"edge","id":"clean.out->encode.raw","color":"#10b981","style":"dashed"}
+{"type":"region","id":"preprocessing","color":"#eff6ff","label":"Feature engineering","members":["clean","encode"]}
+{"type":"card","ref":"scheme-note","x":0,"y":434,"width":310,"height":64}

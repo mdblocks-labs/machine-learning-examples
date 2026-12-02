@@ -1,0 +1,14 @@
+# dev preset — binds the workflow boundary for local runs (specs/run-preset.md).
+# The IDE's drop-a-file gesture writes exactly this binding (decision 44);
+# `raw` is a Table port, so the csv auto-loads via the harness coercion
+# table (decision 45). `scheme` is unbound and falls back to its default.
+#
+# Paths resolve against THIS FILE's directory, never the cwd (run-preset.md
+# §2) — hence `../data/...`. That is what makes a preset portable: the same
+# bytes bind from a sibling directory, from CI, or through `mdb ui`.
+# `secrets` lists names only, never values (decision 12) — it documents what
+# this run demands, and is what the run-by-ref consent screen shows.
+in:
+  raw: ../data/ai4i2020.csv
+secrets: [MLFLOW_TRACKING_TOKEN]
+runner: local
