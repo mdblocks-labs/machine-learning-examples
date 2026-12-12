@@ -42,6 +42,6 @@ It is also where the line between a param and a secret is visible in one file. `
 
 Because it is an `io` block, its output is **content-addressed after execution** rather than given a derived cache key: the runner writes the metrics as a store object keyed by their bytes, and no result entry is recorded. That is what keeps the downstream `report` block honest — see its prose for the other half.
 
-The tracker credential is a **declared secret**: `MLFLOW_TRACKING_TOKEN` is injected as an environment variable at run time — resolved from the OS environment, a gitignored `.mdb/secrets.env`, or the platform config service — and never appears in wiring, presets, run events, or the cache key.
+The tracker credential is a **declared secret**: `MLFLOW_TRACKING_TOKEN` is injected as an environment variable at run time — resolved from the OS environment, a gitignored `.mdblocks/local/secrets.env`, or the platform config service — and never appears in wiring, presets, run events, or the cache key.
 
 The `retries: 2` field means `mdb run` will retry this block up to 2 times on transient failure (e.g. network error writing to the tracker) before surfacing the error to the user.
