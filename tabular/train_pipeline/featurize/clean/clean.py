@@ -17,7 +17,7 @@ def run(raw, scheme, chunk_rows):
         chunk_rows: int      — how many rows are in pandas at once
 
     Returns:
-        {"out": pa.Table}
+        {"rows": pa.Table}
     """
     import pandas as pd
 
@@ -34,7 +34,7 @@ def run(raw, scheme, chunk_rows):
     # Duplicates are global, so this one runs on the assembled frame.
     df = df.drop_duplicates()
 
-    return {"out": pa.Table.from_pandas(df, preserve_index=False)}
+    return {"rows": pa.Table.from_pandas(df, preserve_index=False)}
 
 
 def plausible(df):
