@@ -34,7 +34,7 @@ import encode
 
 @in.raw -> clean.raw
 
-clean.out -> encode.raw : "deduped rows"
+clean.rows -> encode.raw : "deduped rows"
 encode.table -> @out.features
 ```
 

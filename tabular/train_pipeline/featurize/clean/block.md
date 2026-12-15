@@ -6,7 +6,7 @@ ports:
   in:
     raw: Table
   out:
-    out: Table
+    rows: Table
 params:
   chunk_rows:
     dtype: int
