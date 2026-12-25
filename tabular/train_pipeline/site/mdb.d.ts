@@ -256,8 +256,9 @@ interface Mdb {
   /** Which run answered this endpoint's workflow (§3.6), without a fetch.
    *  One run answers a workflow's endpoints, so it is not on the entry. */
   resolved(endpoint: MdbEndpoint): MdbResolved;
-  /** A parsed `Json`, or a param's value. Throws on an absent entry. */
-  value(endpoint: MdbJsonEndpoint | MdbParamEndpoint, at?: MdbAt): Promise<unknown>;
+  /** A parsed `Json`, one field of it (§3.1), or a param's value. Throws on an
+   *  absent entry, and on a field the value doesn't have. */
+  value(name: MdbJsonEndpoint | `${MdbJsonEndpoint}.${string}` | MdbParamEndpoint, at?: MdbAt): Promise<unknown>;
   /** A `Table`'s `{columns, rows}` form. Throws on an absent entry. */
   table(endpoint: MdbTableEndpoint, at?: MdbAt): Promise<MdbTableValue>;
   /** The octets behind any endpoint. Throws on an absent entry. */
@@ -295,7 +296,7 @@ interface Mdb {
   }): Promise<{ run: string | null; declined: string | null }>;
   /** Draws every `data-value` and `data-prov` element below `root` — `document`
    *  when omitted (§4.2.2). The markup is the declaration: `data-value` names
-   *  the endpoint, `data-renderer` is optional and defaults to `auto` resolved
+   *  the endpoint or a field, `data-renderer` is `auto` when absent, resolved
    *  against the endpoint's declared type, `data-display` is one JSON object.
    *  `data-chart` names a chart's spec file (§4.7). Called and never
    *  automatic: a live page redraws in its `mdb.on("change", …)` handler by
