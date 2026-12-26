@@ -7,7 +7,7 @@ block is bound to a non-GPU runner.
 """
 import io
 
-from mdblocks_harness import log_metric
+from mdb import log_metric
 
 
 def holdout_mask(n, every):
