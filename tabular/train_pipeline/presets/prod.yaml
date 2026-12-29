@@ -9,9 +9,6 @@
 #                   rows to fit on)
 #   jobs            the deployment box, not a laptop
 #
-# `secrets` is identical, because what a run *demands* is a property of the
-# workflow, not of where it runs — and it is still names only (decision 12).
-#
 # The bound path is deliberately outside the repo: a production extract is
 # not committed source. `mdb run --preset presets/prod.yaml` fails with
 # `L800` here until that file exists, which is the correct failure.
@@ -21,6 +18,5 @@ params:
   scheme: ordinal
   chunk_rows: 200000
   holdout_every: 10
-secrets: [MLFLOW_TRACKING_TOKEN]
 runner: local
 jobs: 8
